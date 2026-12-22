@@ -1,0 +1,133 @@
+<meta charset="UTF-8">
+<style>
+  body { font-family: "Yu Gothic UI", sans-serif; background: #fff0f5; color: #5a4a52;
+         max-width: 600px; margin: 30px auto; padding: 0 16px; text-align: center; }
+  h1 { color: #e75480; }
+  input { padding: 10px; border: 2px solid #f8b4c8; border-radius: 20px; margin: 4px; }
+  button { background: #f78fb3; color: white; border: none; border-radius: 20px;
+           padding: 8px 16px; margin: 4px; cursor: pointer; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; align-items: center; background: white; border-radius: 16px;
+       padding: 12px; margin: 10px 0; }
+  li span { flex: 1; text-align: left; }
+  #pet { font-size: 90px; }
+</style>
+
+<h1>🌱 やること育成リスト</h1>
+<div id="pet"></div>
+<h2 id="petName"></h2>
+<p id="message"></p>
+<input id="nameInput" placeholder="名前を付ける">
+<button onclick="rename()">決定</button>
+<button id="nextButton" onclick="nextPet()">次の子を迎える 🎁</button>
+<p id="friends"></p>
+<hr>
+<input id="text" placeholder="やること">
+<input id="due" type="datetime-local">
+<button onclick="add()">追加</button>
+<ul id="list"></ul>
+
+<script>
+// 育てる子の一覧（左から順に成長）
+const pets = [
+  ["🥚", "🐣", "🐥", "🐔"],   // ひよこ
+  ["🤍", "🐾", "🐇", "🐰"],   // ウサギ
+  ["🧶", "🐾", "🐈", "😻"]    // ネコ
+];
+const praises = ["えらい！✨", "天才！🎉", "その調子！💪", "よくがんばった！🌸"];
+
+let todos = JSON.parse(localStorage.getItem("todos") || "[]");
+let points = Number(localStorage.getItem("points") || 0);
+let petName = localStorage.getItem("petName") || "";
+let friends = JSON.parse(localStorage.getItem("friends") || "[]");
+show();
+
+function save() {
+  localStorage.setItem("todos", JSON.stringify(todos));
+  localStorage.setItem("points", points);
+  localStorage.setItem("petName", petName);
+  localStorage.setItem("friends", JSON.stringify(friends));
+  show();
+}
+
+function add() {
+  const input = document.getElementById("text");
+  const due = document.getElementById("due");
+  if (input.value === "") return;
+  todos.push({ text: input.value, due: due.value, done: false });
+  input.value = "";
+  due.value = "";
+  save();
+}
+
+function rename() {
+  const input = document.getElementById("nameInput");
+  petName = input.value;
+  input.value = "";
+  save();
+}
+
+// 今の子を「なかま」にして、次の子へ
+function nextPet() {
+  const pet = pets[friends.length % pets.length];
+  friends.push(pet[3] + (petName || "ななし"));
+  points = points - 5;
+  petName = "";
+  save();
+}
+
+function showPet() {
+  const pet = pets[friends.length % pets.length];
+  let stage = 0;
+  let message = "あと" + (1 - points) + "個で変化するよ";
+  if (points >= 1) { stage = 1; message = "あと" + (3 - points) + "個で成長するよ"; }
+  if (points >= 3) { stage = 2; message = "あと" + (5 - points) + "個で大人になるよ"; }
+  if (points >= 5) { stage = 3; message = "立派に育ちました！🎊"; }
+
+  document.getElementById("pet").textContent = pet[stage];
+  document.getElementById("petName").textContent = petName;
+  document.getElementById("message").textContent = message;
+  document.getElementById("nextButton").hidden = points < 5;
+  document.getElementById("friends").textContent = "なかま：" + friends.join("　");
+}
+
+function show() {
+  showPet();
+  const list = document.getElementById("list");
+  list.textContent = "";
+
+  todos.forEach(function (todo, i) {
+    const li = document.createElement("li");
+    const span = document.createElement("span");
+    span.textContent = todo.text;
+    if (todo.due !== "") {
+      span.textContent += "（期限：" + todo.due.replace("T", " ") + "）";
+      if (new Date(todo.due) < new Date()) span.style.color = "red";
+    }
+    if (todo.done) span.style.textDecoration = "line-through";
+
+    const done = document.createElement("button");
+    done.textContent = "完了";
+    done.onclick = function () {
+      todo.done = !todo.done;
+      const first = todo.done && !todo.counted;
+      if (first) {
+        points = points + 1;
+        todo.counted = true;
+      }
+      save();
+      if (first) alert(praises[Math.floor(Math.random() * praises.length)]);
+    };
+
+    const del = document.createElement("button");
+    del.textContent = "削除";
+    del.onclick = function () {
+      todos.splice(i, 1);
+      save();
+    };
+
+    li.append(span, done, del);
+    list.appendChild(li);
+  });
+}
+</script>
